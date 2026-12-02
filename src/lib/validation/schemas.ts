@@ -38,6 +38,41 @@ export const bookingSchema = z.object({
 });
 export type BookingInput = z.infer<typeof bookingSchema>;
 
+/** Branch-only walk-in transaction. No seller or public booking fields are accepted. */
+export const walkInBookingSchema = z.object({
+  idempotencyKey: z.string().uuid(),
+  branchId: z.string().uuid().nullable().optional(),
+  branchName: z.string().trim().min(2, "Branch is required").max(160),
+  scanReference: z.string().trim().max(240).optional().default(""),
+  scanMethod: z.enum(["camera", "physical", "manual"]),
+  existingShipmentId: z.string().uuid().nullable().optional(),
+  shipperName: z.string().trim().min(2, "Sender or seller name is required").max(200),
+  originAddress: z.string().trim().min(4, "Sender address is required").max(300),
+  consignee: z.string().trim().min(2, "Recipient name is required").max(200),
+  recipientPhone: z.string().trim().min(7, "Enter a valid contact number").max(40),
+  destination: z.string().trim().min(2, "Destination is required").max(300),
+  addressLine1: z.string().trim().min(4, "Address line 1 is required").max(240),
+  addressLine2: z.string().trim().max(240).optional().default(""),
+  barangay: z.string().trim().max(120).optional().default(""),
+  cityMunicipality: z.string().trim().max(120).optional().default(""),
+  cityIdentifier: z.string().trim().max(120).optional().default(""),
+  provinceOrRegion: z.string().trim().max(120).optional().default(""),
+  regionIdentifier: z.string().trim().max(120).optional().default(""),
+  postalCode: z.string().trim().max(20).optional().default(""),
+  description: z.string().trim().max(500).optional().default(""),
+  weightKg: z.number().positive("Weight must be greater than zero"),
+  lengthCm: z.number().positive().nullable().optional(),
+  widthCm: z.number().positive().nullable().optional(),
+  heightCm: z.number().positive().nullable().optional(),
+  serviceType: z.string().trim().min(2).max(40).default("Standard"),
+  destinationZone: z.string().trim().min(1).max(40).default("DEFAULT"),
+  specialHandling: z.boolean().default(false),
+  paymentMethod: z.enum(["cash", "gcash", "card", "bank_transfer", "unpaid"]),
+  paymentStatus: z.enum(["pending", "paid"]),
+  notes: z.string().trim().max(500).optional().default(""),
+});
+export type WalkInBookingInput = z.infer<typeof walkInBookingSchema>;
+
 /** Seller registration (src/app/(app)/pickup). */
 export const sellerSchema = z.object({
   name: z.string().trim().min(2, "Seller name is required").max(200),
@@ -188,6 +223,19 @@ export const ingestCrmPoSchema = z.object({
     .default([]),
   notes: z.string().max(500).optional().default(""),
 });
+
+/** Tracking webhook from Fleet or the future external delivery subsystem. */
+export const externalTrackingUpdateSchema = z.object({
+  sourceSystem: z.string().trim().min(2).max(80),
+  externalTrackingNumber: z.string().trim().min(2).max(120),
+  status: z.string().trim().min(2).max(60),
+  externalEventId: z.string().trim().max(160).optional().default(""),
+  message: z.string().trim().max(500).optional().default(""),
+  location: z.string().trim().max(200).optional().default(""),
+  occurredAt: z.string().datetime().optional(),
+  rawPayload: z.record(z.string(), z.unknown()).optional().default({}),
+});
+export type ExternalTrackingUpdateInput = z.infer<typeof externalTrackingUpdateSchema>;
 
 /** House Bill / Receipt (src/app/(app)/waybill). */
 export const bolSchema = z.object({
@@ -510,6 +558,9 @@ export const userRoleUpdateSchema = z.object({
     "FinanceOps",
     "DocumentOfficer",
     "CarrierRelations",
+    "BookingPersonnel",
+    "FleetPersonnel",
+    "CustomerServicePersonnel",
     "Courier",
     "Seller",
     "Customer",

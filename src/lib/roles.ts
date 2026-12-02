@@ -13,6 +13,9 @@ export const ALL_ROLES: AppRole[] = [
   "FinanceOps",
   "DocumentOfficer",
   "CarrierRelations",
+  "BookingPersonnel",
+  "FleetPersonnel",
+  "CustomerServicePersonnel",
   "Courier",
   "Seller",
   "Customer",
@@ -33,6 +36,9 @@ export const OPS_ROLES: AppRole[] = [
   "FinanceOps",
   "DocumentOfficer",
   "CarrierRelations",
+  "BookingPersonnel",
+  "FleetPersonnel",
+  "CustomerServicePersonnel",
 ];
 
 /** Staff who use the separate Operations portal instead of Admin Command Center. */
@@ -47,6 +53,9 @@ export const OPS_STAFF_ROLES: AppRole[] = [
   "FinanceOps",
   "DocumentOfficer",
   "CarrierRelations",
+  "BookingPersonnel",
+  "FleetPersonnel",
+  "CustomerServicePersonnel",
 ];
 
 /** Courier accounts are operational, but must stay scoped to assigned parcels. */
@@ -67,6 +76,9 @@ export const ROLE_DESCRIPTIONS: Record<AppRole, string> = {
   FinanceOps: "Checks COD collections, remittances, fees, shortages, and seller settlements.",
   DocumentOfficer: "Prepares and checks House/Master waybills and shipment documents.",
   CarrierRelations: "Follows up courier scans, partner SLA issues, and tracking gaps.",
+  BookingPersonnel: "Processes branch walk-in parcels, payments, receipts, and booking records.",
+  FleetPersonnel: "Assigns and dispatches shipments covered by the internal Manila fleet.",
+  CustomerServicePersonnel: "Coordinates outside-Manila shipments with approved courier partners.",
   Courier: "External delivery user: updates only parcels assigned to that courier account.",
   Seller: "Business sender: registers and tracks the seller's own parcels.",
   Customer: "Recipient: views and tracks parcels assigned to the customer account.",
@@ -99,6 +111,12 @@ const ROLE_ALIASES: Record<string, AppRole> = {
   documentofficer: "DocumentOfficer",
   "carrier relations": "CarrierRelations",
   carrierrelations: "CarrierRelations",
+  "booking personnel": "BookingPersonnel",
+  bookingpersonnel: "BookingPersonnel",
+  "fleet personnel": "FleetPersonnel",
+  fleetpersonnel: "FleetPersonnel",
+  "customer service personnel": "CustomerServicePersonnel",
+  customerservicepersonnel: "CustomerServicePersonnel",
   courier: "Courier",
   rider: "Courier",
   seller: "Seller",

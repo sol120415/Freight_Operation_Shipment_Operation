@@ -1,7 +1,7 @@
 /**
  * Generated-style Supabase schema types.
- * Mirrors supabase/migrations (0001 + 0005). Keep in sync when the DDL
- * changes (or regenerate with `supabase gen types typescript`).
+ * Mirrors the checked-in Supabase migrations. Regenerate after applying a
+ * migration to a disposable local database with `supabase gen types`.
  */
 
 export type AppRole =
@@ -17,6 +17,9 @@ export type AppRole =
   | "FinanceOps"
   | "DocumentOfficer"
   | "CarrierRelations"
+  | "BookingPersonnel"
+  | "FleetPersonnel"
+  | "CustomerServicePersonnel"
   | "Courier"
   | "Seller"
   | "Customer"
@@ -77,10 +80,264 @@ export type PickupStatus =
   | "No Show"
   | "Cancelled";
 export type BatchStatus = "Draft" | "Ready" | "Handed Over";
+export type WalkInStatus =
+  | "REGISTERED"
+  | "PAYMENT_PENDING"
+  | "PAID"
+  | "ROUTED_TO_FLEET"
+  | "ROUTED_TO_CUSTOMER_SERVICE"
+  | "PROCESSING"
+  | "READY_FOR_DISPATCH"
+  | "DISPATCHED"
+  | "HANDED_OVER_TO_COURIER"
+  | "IN_TRANSIT"
+  | "OUT_FOR_DELIVERY"
+  | "DELIVERED"
+  | "ON_HOLD"
+  | "FAILED_DELIVERY"
+  | "RETURNED"
+  | "CANCELLED";
+export type DestinationValidationStatus =
+  | "pending"
+  | "validated"
+  | "invalid"
+  | "ambiguous"
+  | "manual_review";
+export type RoutingDepartment =
+  | "Fleet Operations"
+  | "Customer Service"
+  | "Manual Destination Review";
+export type RoutingOutcome = "assigned" | "manual_review";
 
 export interface Database {
   public: {
     Tables: {
+      walk_in_transactions: {
+        Row: {
+          id: string; reference: string; idempotency_key: string; shipment_id: string | null;
+          branch_id: string | null; branch_name: string; employee_id: string;
+          scan_reference: string | null; scan_method: "camera" | "physical" | "manual";
+          transaction_status: "open" | "completed" | "on_hold" | "voided";
+          transaction_at: string; created_at: string; updated_at: string;
+        };
+        Insert: {
+          id?: string; reference?: string; idempotency_key: string; shipment_id?: string | null;
+          branch_id?: string | null; branch_name: string; employee_id: string;
+          scan_reference?: string | null; scan_method?: "camera" | "physical" | "manual";
+          transaction_status?: "open" | "completed" | "on_hold" | "voided";
+          transaction_at?: string; created_at?: string; updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["walk_in_transactions"]["Insert"]>;
+        Relationships: [];
+      };
+      parcel_scan_references: {
+        Row: { id: string; normalized_reference: string; raw_value: string; scan_payload: Record<string, unknown>; scan_method: "camera" | "physical" | "manual"; shipment_id: string | null; scanned_by: string; scanned_at: string };
+        Insert: { id?: string; normalized_reference: string; raw_value: string; scan_payload?: Record<string, unknown>; scan_method: "camera" | "physical" | "manual"; shipment_id?: string | null; scanned_by: string; scanned_at?: string };
+        Update: Partial<Database["public"]["Tables"]["parcel_scan_references"]["Insert"]>;
+        Relationships: [];
+      };
+      shipping_rate_rules: {
+        Row: { id: string; rule_code: string; rule_name: string; service_type: string; destination_zone: string; base_rate: number; included_weight_kg: number; additional_rate_per_kg: number; volumetric_divisor: number; weight_rounding_kg: number; surcharge_amount: number; special_handling_fee: number; currency: string; active: boolean; effective_from: string; effective_until: string | null; created_by: string | null; created_at: string; updated_at: string };
+        Insert: { id?: string; rule_code: string; rule_name: string; service_type?: string; destination_zone?: string; base_rate: number; included_weight_kg?: number; additional_rate_per_kg?: number; volumetric_divisor?: number; weight_rounding_kg?: number; surcharge_amount?: number; special_handling_fee?: number; currency?: string; active?: boolean; effective_from?: string; effective_until?: string | null; created_by?: string | null; created_at?: string; updated_at?: string };
+        Update: Partial<Database["public"]["Tables"]["shipping_rate_rules"]["Insert"]>;
+        Relationships: [];
+      };
+      shipment_price_snapshots: {
+        Row: { id: string; shipment_id: string; transaction_id: string | null; rate_rule_id: string; actual_weight_kg: number; volumetric_weight_kg: number; chargeable_weight_kg: number; base_shipping_fee: number; additional_charges: Record<string, unknown>; total_shipping_fee: number; currency: string; calculation_version: string; finalized_by: string | null; finalized_at: string };
+        Insert: { id?: string; shipment_id: string; transaction_id?: string | null; rate_rule_id: string; actual_weight_kg: number; volumetric_weight_kg: number; chargeable_weight_kg: number; base_shipping_fee: number; additional_charges?: Record<string, unknown>; total_shipping_fee: number; currency?: string; calculation_version: string; finalized_by?: string | null; finalized_at?: string };
+        Update: Partial<Database["public"]["Tables"]["shipment_price_snapshots"]["Insert"]>;
+        Relationships: [];
+      };
+      shipment_payments: {
+        Row: { id: string; shipment_id: string; transaction_id: string | null; amount: number; currency: string; method: "cash" | "gcash" | "card" | "bank_transfer" | "unpaid"; status: "pending" | "paid" | "failed" | "refunded"; receipt_reference: string | null; received_by: string | null; received_at: string | null; notes: string | null; created_at: string };
+        Insert: { id?: string; shipment_id: string; transaction_id?: string | null; amount: number; currency?: string; method: "cash" | "gcash" | "card" | "bank_transfer" | "unpaid"; status: "pending" | "paid" | "failed" | "refunded"; receipt_reference?: string | null; received_by?: string | null; received_at?: string | null; notes?: string | null; created_at?: string };
+        Update: Partial<Database["public"]["Tables"]["shipment_payments"]["Insert"]>;
+        Relationships: [];
+      };
+      courier_partners: {
+        Row: { id: string; code: string; name: string; contact_name: string | null; contact_phone: string | null; tracking_url_template: string | null; api_status: "manual" | "planned" | "active"; is_active: boolean; created_by: string | null; created_at: string; updated_at: string };
+        Insert: { id?: string; code: string; name: string; contact_name?: string | null; contact_phone?: string | null; tracking_url_template?: string | null; api_status?: "manual" | "planned" | "active"; is_active?: boolean; created_by?: string | null; created_at?: string; updated_at?: string };
+        Update: Partial<Database["public"]["Tables"]["courier_partners"]["Insert"]>;
+        Relationships: [];
+      };
+      external_courier_shipments: {
+        Row: { id: string; shipment_id: string; courier_partner_id: string; external_tracking_number: string | null; handover_status: "pending" | "prepared" | "handed_over" | "failed" | "completed"; handover_at: string | null; handed_over_by: string | null; last_tracking_update: string | null; notes: string | null; created_at: string; updated_at: string };
+        Insert: { id?: string; shipment_id: string; courier_partner_id: string; external_tracking_number?: string | null; handover_status?: "pending" | "prepared" | "handed_over" | "failed" | "completed"; handover_at?: string | null; handed_over_by?: string | null; last_tracking_update?: string | null; notes?: string | null; created_at?: string; updated_at?: string };
+        Update: Partial<Database["public"]["Tables"]["external_courier_shipments"]["Insert"]>;
+        Relationships: [];
+      };
+      fleet_assignments: {
+        Row: { id: string; shipment_id: string; delivery_person_id: string; assigned_by: string; assigned_at: string; assignment_status: "assigned" | "ready" | "dispatched" | "completed" | "failed"; notes: string | null; updated_at: string };
+        Insert: { id?: string; shipment_id: string; delivery_person_id: string; assigned_by: string; assigned_at?: string; assignment_status?: "assigned" | "ready" | "dispatched" | "completed" | "failed"; notes?: string | null; updated_at?: string };
+        Update: Partial<Database["public"]["Tables"]["fleet_assignments"]["Insert"]>;
+        Relationships: [];
+      };
+      shipment_dispatches: {
+        Row: { id: string; shipment_id: string; dispatch_target: "FLEET" | "EXTERNAL_SUBSYSTEM"; target_code: string; dispatch_status: "PENDING" | "SENT" | "ACKNOWLEDGED" | "FAILED" | "CANCELLED"; payload: Record<string, unknown>; external_reference: string | null; last_error: string | null; created_by: string | null; sent_at: string | null; acknowledged_at: string | null; created_at: string; updated_at: string };
+        Insert: { id?: string; shipment_id: string; dispatch_target: "FLEET" | "EXTERNAL_SUBSYSTEM"; target_code: string; dispatch_status?: "PENDING" | "SENT" | "ACKNOWLEDGED" | "FAILED" | "CANCELLED"; payload?: Record<string, unknown>; external_reference?: string | null; last_error?: string | null; created_by?: string | null; sent_at?: string | null; acknowledged_at?: string | null; created_at?: string; updated_at?: string };
+        Update: Partial<Database["public"]["Tables"]["shipment_dispatches"]["Insert"]>;
+        Relationships: [];
+      };
+      shipment_external_tracking_events: {
+        Row: { id: string; shipment_id: string; dispatch_id: string | null; source_system: string; external_event_id: string | null; external_tracking_number: string | null; event_type: string; status: string; message: string | null; location: string | null; occurred_at: string; received_at: string; raw_payload: Record<string, unknown>; };
+        Insert: { id?: string; shipment_id: string; dispatch_id?: string | null; source_system: string; external_event_id?: string | null; external_tracking_number?: string | null; event_type: string; status: string; message?: string | null; location?: string | null; occurred_at?: string; received_at?: string; raw_payload?: Record<string, unknown>; };
+        Update: Partial<Database["public"]["Tables"]["shipment_external_tracking_events"]["Insert"]>;
+        Relationships: [];
+      };
+      destination_reference_areas: {
+        Row: {
+          id: string;
+          identifier: string;
+          city_municipality: string;
+          region_identifier: string;
+          province_or_region: string | null;
+          postal_codes: string[];
+          source_name: string;
+          source_version: string | null;
+          is_authoritative: boolean;
+          is_active: boolean;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          identifier: string;
+          city_municipality: string;
+          region_identifier: string;
+          province_or_region?: string | null;
+          postal_codes?: string[];
+          source_name: string;
+          source_version?: string | null;
+          is_authoritative?: boolean;
+          is_active?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["destination_reference_areas"]["Insert"]>;
+        Relationships: [];
+      };
+      shipment_destinations: {
+        Row: {
+          id: string;
+          shipment_id: string;
+          address_line_1: string | null;
+          address_line_2: string | null;
+          barangay: string | null;
+          city_municipality: string | null;
+          city_identifier: string | null;
+          province_or_region: string | null;
+          region_identifier: string | null;
+          postal_code: string | null;
+          country_code: string;
+          normalized_address: string | null;
+          validation_status: DestinationValidationStatus;
+          validation_reason: string | null;
+          validation_method: string | null;
+          validation_metadata: Record<string, unknown>;
+          validated_at: string | null;
+          validated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          shipment_id: string;
+          address_line_1?: string | null;
+          address_line_2?: string | null;
+          barangay?: string | null;
+          city_municipality?: string | null;
+          city_identifier?: string | null;
+          province_or_region?: string | null;
+          region_identifier?: string | null;
+          postal_code?: string | null;
+          country_code?: string;
+          normalized_address?: string | null;
+          validation_status?: DestinationValidationStatus;
+          validation_reason?: string | null;
+          validation_method?: string | null;
+          validation_metadata?: Record<string, unknown>;
+          validated_at?: string | null;
+          validated_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["shipment_destinations"]["Insert"]>;
+        Relationships: [];
+      };
+      service_coverage_rules: {
+        Row: {
+          id: string;
+          rule_code: string;
+          rule_name: string;
+          jurisdiction_type: "city_municipality";
+          city_identifier: string;
+          region_identifier: string;
+          assigned_department: RoutingDepartment;
+          priority: number;
+          active: boolean;
+          effective_from: string;
+          effective_until: string | null;
+          rule_metadata: Record<string, unknown>;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          rule_code: string;
+          rule_name: string;
+          jurisdiction_type?: "city_municipality";
+          city_identifier: string;
+          region_identifier: string;
+          assigned_department: RoutingDepartment;
+          priority?: number;
+          active?: boolean;
+          effective_from?: string;
+          effective_until?: string | null;
+          rule_metadata?: Record<string, unknown>;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["service_coverage_rules"]["Insert"]>;
+        Relationships: [];
+      };
+      shipment_routing_decisions: {
+        Row: {
+          id: string;
+          shipment_id: string;
+          shipment_reference: string;
+          destination_id: string;
+          coverage_rule_id: string | null;
+          assigned_department: RoutingDepartment;
+          routing_outcome: RoutingOutcome;
+          reason_code: string;
+          reason_text: string;
+          destination_validation_status: DestinationValidationStatus;
+          decided_at: string;
+          decided_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          shipment_id: string;
+          shipment_reference: string;
+          destination_id: string;
+          coverage_rule_id?: string | null;
+          assigned_department: RoutingDepartment;
+          routing_outcome: RoutingOutcome;
+          reason_code: string;
+          reason_text: string;
+          destination_validation_status: DestinationValidationStatus;
+          decided_at?: string;
+          decided_by?: string | null;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["shipment_routing_decisions"]["Insert"]>;
+        Relationships: [];
+      };
       profiles: {
         Row: {
           id: string;
@@ -213,6 +470,14 @@ export interface Database {
           reference: string;
           tracking_number: string | null;
           external_tracking_number: string | null;
+          branch_id: string | null;
+          walk_in_transaction_id: string | null;
+          processing_department: RoutingDepartment | null;
+          workflow_state: WalkInStatus;
+          routing_reason: string | null;
+          length_cm: number | null;
+          width_cm: number | null;
+          height_cm: number | null;
           creation_source: string;
           idempotency_key: string | null;
           client_name: string;
@@ -265,6 +530,14 @@ export interface Database {
           reference?: string;
           tracking_number?: string | null;
           external_tracking_number?: string | null;
+          branch_id?: string | null;
+          walk_in_transaction_id?: string | null;
+          processing_department?: RoutingDepartment | null;
+          workflow_state?: WalkInStatus;
+          routing_reason?: string | null;
+          length_cm?: number | null;
+          width_cm?: number | null;
+          height_cm?: number | null;
           creation_source?: string;
           idempotency_key?: string | null;
           client_name: string;
@@ -1294,6 +1567,84 @@ export interface Database {
           duplicate: boolean;
           po_id?: string | null;
         };
+      };
+      calculate_shipping_quote: {
+        Args: {
+          p_service_type: string;
+          p_destination_zone: string;
+          p_weight_kg: number;
+          p_length_cm?: number | null;
+          p_width_cm?: number | null;
+          p_height_cm?: number | null;
+          p_special_handling?: boolean;
+        };
+        Returns: Record<string, unknown>;
+      };
+      lookup_parcel_by_scan: {
+        Args: { p_scan_reference: string };
+        Returns: Record<string, unknown>;
+      };
+      create_walk_in_transaction: {
+        Args: {
+          p_idempotency_key: string;
+          p_branch_id?: string | null;
+          p_branch_name: string;
+          p_scan_reference?: string | null;
+          p_scan_method: string;
+          p_existing_shipment_id?: string | null;
+          p_shipper_name?: string;
+          p_origin_address?: string;
+          p_consignee: string;
+          p_recipient_phone?: string | null;
+          p_destination: string;
+          p_address_line_1: string;
+          p_address_line_2?: string | null;
+          p_barangay?: string | null;
+          p_city_municipality?: string | null;
+          p_city_identifier?: string | null;
+          p_province_or_region?: string | null;
+          p_region_identifier?: string | null;
+          p_postal_code?: string | null;
+          p_description?: string | null;
+          p_weight_kg: number;
+          p_length_cm?: number | null;
+          p_width_cm?: number | null;
+          p_height_cm?: number | null;
+          p_service_type: string;
+          p_destination_zone: string;
+          p_special_handling: boolean;
+          p_payment_method: string;
+          p_payment_status: string;
+          p_notes?: string | null;
+        };
+        Returns: Record<string, unknown>;
+      };
+      assign_fleet_delivery: {
+        Args: { p_shipment_id: string; p_delivery_person_id: string; p_notes?: string | null };
+        Returns: Record<string, unknown>;
+      };
+      record_external_courier_handover: {
+        Args: { p_shipment_id: string; p_courier_partner_id: string; p_external_tracking_number: string; p_notes?: string | null };
+        Returns: Record<string, unknown>;
+      };
+      receive_external_tracking_update: {
+        Args: { p_source_system: string; p_external_tracking_number: string; p_status: string; p_external_event_id?: string | null; p_message?: string | null; p_location?: string | null; p_occurred_at?: string; p_raw_payload?: Record<string, unknown> };
+        Returns: Record<string, unknown>;
+      };
+      resolve_shipment_routing: {
+        Args: {
+          p_shipment_id: string;
+          p_destination_id: string;
+        };
+        Returns: Record<string, unknown>;
+      };
+      can_manage_destination_coverage: {
+        Args: Record<string, never>;
+        Returns: boolean;
+      };
+      can_resolve_destination_routing: {
+        Args: Record<string, never>;
+        Returns: boolean;
       };
     };
     Enums: {

@@ -18,6 +18,7 @@ describe("rbac permission matrix", () => {
     expect(can("Admin", "sellers.manage")).toBe(true);
     expect(can("Admin", "audit.view")).toBe(true);
     expect(can("Admin", "settings.manage")).toBe(true);
+    expect(can("Admin", "coverage.manage")).toBe(true);
     expect(can("Admin", "parcels.updateStatus")).toBe(true);
     expect(can("Admin", "parcels.create")).toBe(true);
     expect(can("Admin", "hubs.manage")).toBe(true);
@@ -27,6 +28,8 @@ describe("rbac permission matrix", () => {
     expect(can("Admin", "ai.train")).toBe(true);
     // Only SuperAdmin manages users/roles.
     expect(can("Admin", "users.manage")).toBe(false);
+    expect(can("OperationsSupervisor", "coverage.manage")).toBe(false);
+    expect(can("Seller", "coverage.manage")).toBe(false);
   });
 
   it("superadmin inherits admin powers plus user management", () => {
@@ -59,8 +62,8 @@ describe("rbac permission matrix", () => {
     expect(can("Courier", "parcels.viewAll")).toBe(false);
   });
 
-  it("sellers can create parcels but never manage the system", () => {
-    expect(can("Seller", "parcels.create")).toBe(true);
+  it("seller accounts retain no shipment-creation permission", () => {
+    expect(can("Seller", "parcels.create")).toBe(false);
     expect(can("Seller", "sellers.manage")).toBe(false);
     expect(can("Seller", "customers.view")).toBe(false);
     expect(can("Seller", "audit.view")).toBe(false);
@@ -68,6 +71,14 @@ describe("rbac permission matrix", () => {
     expect(can("Seller", "hubs.manage")).toBe(false);
     expect(can("Seller", "parcels.updateStatus")).toBe(false);
     expect(can("Seller", "planning.manage")).toBe(false);
+  });
+
+  it("walk-in roles receive only their operational permissions", () => {
+    expect(can("BookingPersonnel", "walkin.manage")).toBe(true);
+    expect(can("BookingPersonnel", "parcels.create")).toBe(false);
+    expect(can("BookingPersonnel", "fleet.manage")).toBe(false);
+    expect(can("FleetPersonnel", "fleet.manage")).toBe(true);
+    expect(can("CustomerServicePersonnel", "customerService.manage")).toBe(true);
   });
 
   it("customers and citizens have no administrative permissions at all", () => {

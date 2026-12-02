@@ -9,6 +9,13 @@ import TableScroll from "@/components/ui/TableScroll";
 import { formatDate, formatNumber } from "@/lib/utils";
 import type { Shipment } from "@/types";
 
+const ARCHIVABLE_STATUSES: Shipment["status"][] = [
+  "Delivered",
+  "Damaged",
+  "Lost",
+  "Returned",
+];
+
 export default function BookingTable({ rows }: { rows: Shipment[] }) {
   const router = useRouter();
   const [pendingId, setPendingId] = useState<string | null>(null);
@@ -49,7 +56,7 @@ export default function BookingTable({ rows }: { rows: Shipment[] }) {
         {pendingId === r.id && (
           <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-400" />
         )}
-        {r.status !== "Archived" && (
+        {ARCHIVABLE_STATUSES.includes(r.status) && (
           <button
             onClick={() => doArchive(r)}
             title="Archive"

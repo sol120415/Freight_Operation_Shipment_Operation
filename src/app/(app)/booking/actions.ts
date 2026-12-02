@@ -5,53 +5,110 @@ import { createClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
 import { z } from "zod";
 import { runAction, ok, okVoid, fail, type ActionResult } from "@/lib/actions/result";
-import { bookingSchema, cancelBookingSchema } from "@/lib/validation/schemas";
+import { cancelBookingSchema, walkInBookingSchema } from "@/lib/validation/schemas";
 import { serverLog } from "@/lib/server/log";
+import type { ShippingQuote, WalkInBookingResult } from "@/lib/walkInBooking";
+
+const scanLookupSchema = z.object({ scanReference: z.string().trim().min(1).max(240) });
+const quoteSchema = z.object({
+  serviceType: z.string().trim().min(1).max(40),
+  destinationZone: z.string().trim().min(1).max(40),
+  weightKg: z.number().positive(),
+  lengthCm: z.number().positive().nullable().optional(),
+  widthCm: z.number().positive().nullable().optional(),
+  heightCm: z.number().positive().nullable().optional(),
+  specialHandling: z.boolean().default(false),
+});
+
+export async function lookupParcelByScan(input: unknown): Promise<ActionResult<Record<string, unknown>>> {
+  return runAction("booking.lookupParcelByScan", scanLookupSchema, input, async (form) => {
+    await requirePermission("walkin.manage");
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("lookup_parcel_by_scan", { p_scan_reference: form.scanReference });
+    if (error) return fail(error.message);
+    const result = (data ?? {}) as Record<string, unknown>;
+    return result.ok === false ? fail(String(result.error ?? "Parcel lookup failed")) : ok(result);
+  });
+}
+
+export async function previewWalkInQuote(input: unknown): Promise<ActionResult<ShippingQuote>> {
+  return runAction("booking.previewWalkInQuote", quoteSchema, input, async (form) => {
+    await requirePermission("walkin.manage");
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("calculate_shipping_quote", {
+      p_service_type: form.serviceType,
+      p_destination_zone: form.destinationZone,
+      p_weight_kg: form.weightKg,
+      p_length_cm: form.lengthCm ?? null,
+      p_width_cm: form.widthCm ?? null,
+      p_height_cm: form.heightCm ?? null,
+      p_special_handling: form.specialHandling,
+    });
+    const result = (data ?? {}) as ShippingQuote & { ok?: boolean; error?: string };
+    if (error || result.ok === false || result.total_shipping_fee === undefined) {
+      return fail(result.error ?? error?.message ?? "No active pricing rule is available for this shipment");
+    }
+    return ok(result);
+  });
+}
+
+export async function createWalkInBooking(input: unknown): Promise<ActionResult<WalkInBookingResult>> {
+  return runAction("booking.createWalkInBooking", walkInBookingSchema, input, async (form) => {
+    const profile = await requirePermission("walkin.manage");
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("create_walk_in_transaction", {
+      p_idempotency_key: form.idempotencyKey,
+      p_branch_id: form.branchId ?? null,
+      p_branch_name: form.branchName,
+      p_scan_reference: form.scanReference || null,
+      p_scan_method: form.scanMethod,
+      p_existing_shipment_id: form.existingShipmentId ?? null,
+      p_shipper_name: form.shipperName,
+      p_origin_address: form.originAddress,
+      p_consignee: form.consignee,
+      p_recipient_phone: form.recipientPhone,
+      p_destination: form.destination,
+      p_address_line_1: form.addressLine1,
+      p_address_line_2: form.addressLine2 || null,
+      p_barangay: form.barangay || null,
+      p_city_municipality: form.cityMunicipality || null,
+      p_city_identifier: form.cityIdentifier || null,
+      p_province_or_region: form.provinceOrRegion || null,
+      p_region_identifier: form.regionIdentifier || null,
+      p_postal_code: form.postalCode || null,
+      p_description: form.description || null,
+      p_weight_kg: form.weightKg,
+      p_length_cm: form.lengthCm ?? null,
+      p_width_cm: form.widthCm ?? null,
+      p_height_cm: form.heightCm ?? null,
+      p_service_type: form.serviceType,
+      p_destination_zone: form.destinationZone,
+      p_special_handling: form.specialHandling,
+      p_payment_method: form.paymentMethod,
+      p_payment_status: form.paymentStatus,
+      p_notes: form.notes || null,
+    });
+    const result = (data ?? {}) as unknown as WalkInBookingResult & { ok?: boolean; error?: string };
+    if (error || result.ok !== true || !result.shipment_id || !result.transaction_reference) {
+      return fail(result.error ?? error?.message ?? "Walk-in transaction could not be saved");
+    }
+    serverLog.info("booking.createWalkInBooking", { transaction: result.transaction_reference, actor: profile.id });
+    revalidatePath("/booking");
+    revalidatePath("/fleet");
+    revalidatePath("/customer-service");
+    revalidatePath("/admin/dashboard");
+    return ok(result);
+  });
+}
 
 /**
  * Create a booking through the shared database operation. The database
  * generates identifiers and records the first tracking event atomically.
  */
 export async function createBooking(
-  input: unknown,
+  _input: unknown,
 ): Promise<ActionResult<{ reference: string; shipmentId: string }>> {
-  return runAction("booking.createBooking", bookingSchema, input, async (form) => {
-    await requirePermission("bookings.manage");
-    const supabase = await createClient();
-    const { data, error } = await supabase.rpc("create_parcel", {
-      p_source: "booking",
-      p_idempotency_key: form.idempotencyKey,
-      p_seller_id: form.sellerId,
-      p_consignee: form.consignee,
-      p_destination: form.destination,
-      p_platform: form.platform,
-      p_delivery_method: "Drop-off",
-      p_origin: "Branch Hub",
-      p_initial_status: "Booked",
-      p_service_type: form.serviceType,
-      p_weight_kg: form.weightKg,
-      p_cod_amount: form.codAmount,
-      p_external_tracking_number: form.externalTrackingNumber || null,
-    });
-    const result = data as {
-      ok: boolean;
-      error?: string;
-      id?: string;
-      reference?: string;
-      duplicate?: boolean;
-    } | null;
-    if (error || !result?.ok || !result.id || !result.reference) {
-      return fail(result?.error ?? error?.message ?? "Failed to create booking");
-    }
-
-    serverLog.info("booking.createBooking", {
-      reference: result.reference,
-      duplicate: result.duplicate ?? false,
-    });
-    revalidatePath("/booking");
-    revalidatePath("/dashboard");
-    return ok({ reference: result.reference, shipmentId: result.id });
-  });
+  return fail("Online booking is disabled. Use the branch walk-in booking desk.");
 }
 
 /** Cancel a parcel with a required reason. */

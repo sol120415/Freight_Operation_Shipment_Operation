@@ -40,6 +40,8 @@ export type Permission =
   | "pickup.manage"
   /** Create and manage shipment bookings. */
   | "bookings.manage"
+  /** Create walk-in bookings, accept payment, and issue receipts. */
+  | "walkin.manage"
   /** Save route plans and manage freight consolidation/deconsolidation. */
   | "planning.manage"
   /** Create and ready courier manifests. */
@@ -68,6 +70,8 @@ export type Permission =
   | "audit.view"
   /** Manage system settings. */
   | "settings.manage"
+  /** Manage destination reference data and service coverage rules. */
+  | "coverage.manage"
   /** Manage users & assign roles (SuperAdmin only). */
   | "users.manage"
   /** View operational reports. */
@@ -76,6 +80,12 @@ export type Permission =
   | "reports.export"
   /** View data analytics dashboards. */
   | "analytics.view"
+  /** Manage internal fleet assignments and delivery updates. */
+  | "fleet.manage"
+  /** Manage external courier handovers and tracking references. */
+  | "customerService.manage"
+  /** Configure rate cards and pricing rules. */
+  | "pricing.manage"
   /** Submit training examples / run AI training jobs. */
   | "ai.train";
 
@@ -93,6 +103,9 @@ const INTERNAL_ROLES: AppRole[] = [
   "FinanceOps",
   "DocumentOfficer",
   "CarrierRelations",
+  "BookingPersonnel",
+  "FleetPersonnel",
+  "CustomerServicePersonnel",
 ];
 
 /** SuperAdmin-only powers. */
@@ -103,14 +116,15 @@ const PERMISSIONS: Record<Permission, AppRole[]> = {
   "sellers.manage": [...OPS_LEAD_ROLES, "PickupCoordinator"],
   "customers.view": [...OPS_LEAD_ROLES, "ExceptionOfficer", "CarrierRelations"],
   "parcels.viewAll": INTERNAL_ROLES,
-  "parcels.create": [...OPS_LEAD_ROLES, "PickupCoordinator", "IntakeClerk", "Seller"],
+  "parcels.create": [...OPS_LEAD_ROLES, "PickupCoordinator", "IntakeClerk"],
   "parcels.updateStatus": [...OPS_LEAD_ROLES, "PickupCoordinator", "IntakeClerk", "OrderProcessor", "ExceptionOfficer"],
   "parcels.move": [...OPS_LEAD_ROLES, "PickupCoordinator", "IntakeClerk", "Dispatcher", "ExceptionOfficer", "CarrierRelations"],
   "intake.manage": [...OPS_LEAD_ROLES, "PickupCoordinator", "IntakeClerk"],
   "orders.viewPending": [...INTERNAL_ROLES],
   "orders.process": [...OPS_LEAD_ROLES, "OrderProcessor"],
   "pickup.manage": [...OPS_LEAD_ROLES, "PickupCoordinator", "IntakeClerk"],
-  "bookings.manage": [...OPS_LEAD_ROLES, "Dispatcher", "DocumentOfficer"],
+  "bookings.manage": [...OPS_LEAD_ROLES, "Dispatcher", "DocumentOfficer", "BookingPersonnel"],
+  "walkin.manage": [...OPS_LEAD_ROLES, "BookingPersonnel"],
   "planning.manage": [...OPS_LEAD_ROLES, "Dispatcher", "DocumentOfficer"],
   "manifests.manage": [...OPS_LEAD_ROLES, "Dispatcher"],
   "handover.view": [...OPS_LEAD_ROLES, "HandoverOfficer", "ExceptionOfficer", "CarrierRelations"],
@@ -120,15 +134,19 @@ const PERMISSIONS: Record<Permission, AppRole[]> = {
   "finance.view": [...OPS_LEAD_ROLES, "FinanceOps"],
   "documents.manage": [...OPS_LEAD_ROLES, "Dispatcher", "DocumentOfficer"],
   "hubs.view": INTERNAL_ROLES,
-  "tracking.update": [...OPS_LEAD_ROLES, "ExceptionOfficer", "CarrierRelations", "Courier"],
+  "tracking.update": [...OPS_LEAD_ROLES, "ExceptionOfficer", "CarrierRelations", "FleetPersonnel", "CustomerServicePersonnel", "Courier"],
   "parcels.viewAssigned": ["Courier"],
   "hubs.manage": OPS_LEAD_ROLES,
   "audit.view": OPS_LEAD_ROLES,
   "settings.manage": ADMIN_ROLES,
+  "coverage.manage": ADMIN_ROLES,
   "users.manage": SUPERADMIN_ROLES,
   "reports.view": [...OPS_LEAD_ROLES, "ExceptionOfficer", "FinanceOps", "CarrierRelations"],
   "reports.export": [...OPS_LEAD_ROLES, "FinanceOps"],
   "analytics.view": [...OPS_LEAD_ROLES, "FinanceOps"],
+  "fleet.manage": [...OPS_LEAD_ROLES, "FleetPersonnel"],
+  "customerService.manage": [...OPS_LEAD_ROLES, "CustomerServicePersonnel", "CarrierRelations"],
+  "pricing.manage": ADMIN_ROLES,
   "ai.train": ADMIN_ROLES,
 };
 
@@ -155,6 +173,9 @@ export function roleTier(role: AppRole): RoleTier {
     case "FinanceOps":
     case "DocumentOfficer":
     case "CarrierRelations":
+    case "BookingPersonnel":
+    case "FleetPersonnel":
+    case "CustomerServicePersonnel":
       return "OPERATIONS";
     case "Courier":
       return "COURIER";
@@ -187,6 +208,18 @@ export function isOpsStaffRole(role: AppRole): boolean {
 
 export function isCourierRole(role: AppRole): boolean {
   return role === "Courier";
+}
+
+export function isBookingPersonnelRole(role: AppRole): boolean {
+  return role === "BookingPersonnel";
+}
+
+export function isFleetPersonnelRole(role: AppRole): boolean {
+  return role === "FleetPersonnel";
+}
+
+export function isCustomerServicePersonnelRole(role: AppRole): boolean {
+  return role === "CustomerServicePersonnel";
 }
 
 /** Seller-tier account (sends parcels through the hub). */
