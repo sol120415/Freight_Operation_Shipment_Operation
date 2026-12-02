@@ -2,13 +2,11 @@ import type { AppRole } from "@/types";
 import { COURIER_ROLES, OPS_STAFF_ROLES, STAFF_ROLES } from "@/lib/roles";
 import {
   LayoutDashboard,
-  PackageSearch,
   PackagePlus,
   ClipboardList,
   Handshake,
   FileText,
   Users,
-  Building2,
   Package,
   Warehouse,
   Radar,
@@ -44,7 +42,6 @@ export const NAV_ITEMS: NavItem[] = [
   // ---- Role-specific Dashboards ----
   { href: "/admin/dashboard", label: "Admin Dashboard", icon: LayoutDashboard, roles: ["SuperAdmin", "Admin"] },
   { href: "/operations/dashboard", label: "Operations Dashboard", icon: LayoutDashboard, roles: OPS_STAFF_ROLES },
-  { href: "/seller/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["Seller"] },
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["Customer", "Citizen"] },
   { href: "/parcels", label: "Parcels", icon: Package, roles: [...STAFF_ROLES, ...COURIER_ROLES] },
   { href: "/operations/orders", label: "Pending Orders", icon: ClipboardList, roles: OPS_STAFF_ROLES },
@@ -52,24 +49,24 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/parcels",
     label: "My Parcels",
     icon: Package,
-    roles: ["Seller", "Customer", "Citizen"],
+    roles: ["Customer", "Citizen"],
   },
   {
     href: "/parcels/new",
     label: "Create Parcel",
     icon: PackagePlus,
-    roles: ["SuperAdmin", "Admin", "OperationsSupervisor", "PickupCoordinator", "IntakeClerk", "Seller"],
+    roles: ["SuperAdmin", "Admin", "OperationsSupervisor"],
     variant: "cta",
   },
   { href: "/track", label: "Track Parcel", icon: Radar, roles: [] },
   // ---- Admin only ----
-  { href: "/sellers", label: "Sellers", icon: Building2, roles: ["SuperAdmin", "Admin", "OperationsSupervisor", "PickupCoordinator"] },
   { href: "/customers", label: "Customers", icon: Users, roles: ["SuperAdmin", "Admin", "OperationsSupervisor", "ExceptionOfficer", "CarrierRelations"] },
   { href: "/hubs", label: "Hubs / Facilities", icon: Warehouse, roles: ["SuperAdmin", "Admin", "OperationsSupervisor"] },
 
   // ---- Legacy operations suite (admin) ----
-  { href: "/pickup", label: "Pickup & Intake", icon: PackageSearch, roles: ["SuperAdmin", "Admin", "OperationsSupervisor", "PickupCoordinator", "IntakeClerk"] },
-  { href: "/booking", label: "Shipment Bookings", icon: PackagePlus, roles: ["SuperAdmin", "Admin", "OperationsSupervisor", "Dispatcher", "DocumentOfficer"] },
+  { href: "/booking", label: "Walk-in Booking", icon: PackagePlus, roles: ["SuperAdmin", "Admin", "OperationsSupervisor", "BookingPersonnel", "Dispatcher", "DocumentOfficer"] },
+  { href: "/fleet", label: "Fleet Operations", icon: Truck, roles: ["SuperAdmin", "Admin", "OperationsSupervisor", "FleetPersonnel"] },
+  { href: "/customer-service", label: "Customer Service", icon: Handshake, roles: ["SuperAdmin", "Admin", "OperationsSupervisor", "CustomerServicePersonnel", "CarrierRelations"] },
   { href: "/freight-planning", label: "Freight Planning", icon: Route, roles: ["SuperAdmin", "Admin", "OperationsSupervisor", "Dispatcher", "DocumentOfficer"] },
   { href: "/exceptions", label: "Exception Monitor", icon: TriangleAlert, roles: ["SuperAdmin", "Admin", "OperationsSupervisor", "HandoverOfficer", "ExceptionOfficer", "CarrierRelations"], badge: { text: "live", kind: "live" } },
   {
@@ -90,7 +87,7 @@ export const NAV_ITEMS: NavItem[] = [
   // ---- Reporting, analytics & AI (admin) ----
   { href: "/reports", label: "Reports", icon: FileText, roles: ["SuperAdmin", "Admin", "OperationsSupervisor", "ExceptionOfficer", "FinanceOps", "CarrierRelations"] },
   { href: "/analytics", label: "Analytics", icon: LayoutDashboard, roles: ["SuperAdmin", "Admin", "OperationsSupervisor", "FinanceOps"] },
-  { href: "/ai/training", label: "Train your AI", icon: PackageSearch, roles: ["SuperAdmin", "Admin"], badge: { text: "AI", kind: "ai" } },
+  { href: "/ai/training", label: "Train your AI", icon: PackagePlus, roles: ["SuperAdmin", "Admin"], badge: { text: "AI", kind: "ai" } },
 
   // ---- Admin only ----
   { href: "/audit-logs", label: "Audit Logs", icon: ScrollText, roles: ["SuperAdmin", "Admin", "OperationsSupervisor"] },
@@ -143,16 +140,16 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Operations Hub",
     icon: Truck,
     roles: ["SuperAdmin", "Admin", "OperationsSupervisor", "PickupCoordinator", "IntakeClerk", "OrderProcessor", "Dispatcher", "HandoverOfficer", "ExceptionOfficer", "DocumentOfficer", "CarrierRelations"],
-    hrefs: ["/pickup", "/booking", "/freight-planning", "/manifest", "/handover", "/waybill", "/exceptions"],
-    description: "Pickup → Booking → Planning → Manifest → Handover",
+    hrefs: ["/booking", "/fleet", "/customer-service", "/freight-planning", "/manifest", "/handover", "/waybill", "/exceptions"],
+    description: "Walk-in booking → department routing → delivery",
   },
   {
     id: "directory",
     label: "Partner Network",
     icon: Network,
     roles: ["SuperAdmin", "Admin", "OperationsSupervisor", "PickupCoordinator", "IntakeClerk", "OrderProcessor", "Dispatcher", "HandoverOfficer", "ExceptionOfficer", "DocumentOfficer", "CarrierRelations"],
-    hrefs: ["/sellers", "/customers", "/hubs"],
-    description: "Sellers, customers & facilities",
+    hrefs: ["/customers", "/hubs"],
+    description: "Customers, branches & facilities",
   },
   {
     id: "insights",

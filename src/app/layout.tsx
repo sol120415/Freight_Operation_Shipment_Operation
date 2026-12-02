@@ -1,10 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/Toast";
 import ServiceWorkerRegister from "@/components/pwa/ServiceWorkerRegister";
-
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
   title: "Airship Express — Operations & Shipment Execution",
@@ -38,7 +35,7 @@ export default function RootLayout({
   // without this flag every dark-mode visitor gets a hydration mismatch on
   // the <html> element on every page.
   return (
-    <html lang="en" className={inter.variable} suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{

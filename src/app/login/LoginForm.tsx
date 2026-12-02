@@ -10,10 +10,6 @@ import {
   EyeOff,
   ArrowRight,
   ArrowLeft,
-  User,
-  Building2,
-  MapPin,
-  Phone,
   ShieldAlert,
   ShieldCheck,
   KeyRound,
@@ -23,12 +19,10 @@ import {
   authenticate,
   verifyLoginOtp,
   requestPasswordResetLink,
-  requestSellerOtp,
-  verifySellerOtpAndRegister,
   type AuthState,
 } from "./actions";
 
-type Mode = "signin" | "signup" | "forgot";
+type Mode = "signin" | "forgot";
 
 const FAIL_KEY = "ax-login-fails";
 const MAX_FAILS_BEFORE_HINT = 3;
@@ -42,33 +36,6 @@ const LOGIN_OTP_RESEND_SECONDS = 60;
 // IP in supabase/config.toml) plus generic "Invalid email or password."
 // errors. Deliberately NO per-account lockout: a lockout table would let an
 // attacker deny service to other sellers by failing their logins on purpose.
-
-import { isValidSellerName, isValidContactNumber, passwordChecks } from "@/lib/sellerValidation";
-
-function PasswordChecklist({ password }: { password: string }) {
-  const checks = passwordChecks(password);
-  return (
-    <ul className="mt-2 space-y-1 rounded-xl bg-white/5 border border-white/10 p-3">
-      {checks.map((c) => (
-        <li
-          key={c.label}
-          className={`flex items-center gap-2 text-[12px] font-medium ${
-            c.ok ? "text-emerald-300" : "text-white/50"
-          }`}
-        >
-          <span
-            className={`inline-flex w-4 h-4 items-center justify-center rounded-full text-[10px] font-black ${
-              c.ok ? "bg-emerald-500/25 text-emerald-300" : "bg-white/10 text-white/40"
-            }`}
-          >
-            {c.ok ? "✓" : "·"}
-          </span>
-          {c.label}
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 function SubmitButton({
   label,
@@ -455,342 +422,6 @@ function SignInForm({
 }
 
 // ---------------------------------------------------------------------------
-// Seller-only registration (details → email OTP → verified account)
-// ---------------------------------------------------------------------------
-
-interface SellerDraft {
-  fullName: string;
-  companyName: string;
-  address: string;
-  contactNumber: string;
-  email: string;
-  password: string;
-  confirmPassword: string;
-}
-
-const EMPTY_DRAFT: SellerDraft = {
-  fullName: "",
-  companyName: "",
-  address: "",
-  contactNumber: "",
-  email: "",
-  password: "",
-  confirmPassword: "",
-};
-
-function SellerSignupForm({ styling, showPw, onTogglePw }: { styling: FormStyling } & { showPw: boolean; onTogglePw: () => void }) {
-  const { inputCls, labelCls } = styling;
-  const [draft, setDraft] = useState<SellerDraft>(EMPTY_DRAFT);
-  const [step, setStep] = useState<"details" | "otp">("details");
-  const [clientError, setClientError] = useState<string | null>(null);
-  const [resendSeconds, setResendSeconds] = useState(0);
-
-  const [reqState, reqAction, reqPending] = useActionState<AuthState, FormData>(requestSellerOtp, {});
-  const [verState, verAction, verPending] = useActionState<AuthState, FormData>(verifySellerOtpAndRegister, {});
-
-  // Advance to the OTP step once the code was accepted for sending.
-  useEffect(() => {
-    if (reqState.message) {
-      setStep("otp");
-      setClientError(null);
-      setResendSeconds(LOGIN_OTP_RESEND_SECONDS);
-    }
-  }, [reqState]);
-
-  useEffect(() => {
-    if (step !== "otp" || resendSeconds <= 0) return;
-    const timer = window.setTimeout(() => {
-      setResendSeconds((remaining) => Math.max(0, remaining - 1));
-    }, 1000);
-    return () => window.clearTimeout(timer);
-  }, [step, resendSeconds]);
-
-  const set = (k: keyof SellerDraft) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-    setDraft((d) => ({ ...d, [k]: e.target.value }));
-
-  function hiddenFields() {
-    return (
-      <>
-        <input type="hidden" name="fullName" value={draft.fullName} />
-        <input type="hidden" name="companyName" value={draft.companyName} />
-        <input type="hidden" name="address" value={draft.address} />
-        <input type="hidden" name="contactNumber" value={draft.contactNumber} />
-        <input type="hidden" name="email" value={draft.email} />
-        <input type="hidden" name="password" value={draft.password} />
-        <input type="hidden" name="confirmPassword" value={draft.confirmPassword} />
-      </>
-    );
-  }
-
-  function validateDetails(): string | null {
-    if (!isValidSellerName(draft.fullName))
-      return "Name must be 2–50 characters and contain letters only (spaces, hyphens, apostrophes and periods allowed).";
-    if (draft.companyName.trim().length < 2 || draft.companyName.trim().length > 200)
-      return "Company name is required (2–200 characters).";
-    if (draft.address.trim().length < 4 || draft.address.trim().length > 300)
-      return "Address is required (4–300 characters).";
-    if (!isValidContactNumber(draft.contactNumber))
-      return "Contact number must be exactly 11 digits starting with 09 (e.g. 09XXXXXXXXX).";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim()))
-      return "Enter a valid email address.";
-    const checks = passwordChecks(draft.password);
-    if (checks.some((c) => !c.ok))
-      return "Password does not meet all strength requirements below.";
-    if (draft.password !== draft.confirmPassword) return "Passwords don't match.";
-    return null;
-  }
-
-  if (step === "otp") {
-    return (
-      <div className="mt-5 space-y-4">
-        <div className="rounded-xl border border-white/15 bg-white/5 p-3 text-[13px] text-white/70">
-          Code sent to <span className="font-bold text-white">{draft.email}</span> — it
-          expires in 10 minutes.
-          <button
-            type="button"
-            onClick={() => {
-              setStep("details");
-              setResendSeconds(0);
-            }}
-            className="ml-2 font-semibold text-pink-300 hover:underline cursor-pointer"
-          >
-            Edit details
-          </button>
-        </div>
-
-        <form
-          action={verAction}
-          className="space-y-3"
-          onSubmit={(e) => {
-            const code = String(new FormData(e.currentTarget).get("token") ?? "");
-            if (!/^\d{6}$/.test(code.trim())) {
-              e.preventDefault();
-              setClientError("Enter the 6-digit code sent to your email.");
-            }
-          }}
-        >
-          {hiddenFields()}
-          <div>
-            <label className={labelCls}>6-digit verification code</label>
-            <input
-              name="token"
-              required
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              className="w-full h-11 bg-white/10 border border-white/15 rounded-xl px-3.5 text-sm font-mono tracking-[0.3em] text-white placeholder:text-white/35 focus:outline-none focus:border-pink-300/60 focus:ring-2 focus:ring-pink-500/30 transition text-center"
-              placeholder="••••••"
-            />
-          </div>
-          {(clientError || verState.error) && (
-            <div className="text-[13px] text-rose-100 bg-rose-500/15 border border-rose-300/25 rounded-xl p-3 flex items-start gap-2">
-              <ShieldAlert className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
-              <span>{clientError ?? verState.error}</span>
-            </div>
-          )}
-          {verState.message && (
-            <div className="text-[13px] text-emerald-100 bg-emerald-500/15 border border-emerald-300/25 rounded-xl p-3 flex items-start gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
-              <span>{verState.message}</span>
-            </div>
-          )}
-          <SubmitButton label="Verify & Create Account" pending={verPending} />
-        </form>
-
-        <form action={reqAction} onSubmit={() => setClientError(null)} className="space-y-3">
-          {hiddenFields()}
-          <OtpCooldown seconds={resendSeconds} />
-          <button
-            type="submit"
-            disabled={reqPending || verPending || resendSeconds > 0}
-            className="w-full inline-flex items-center justify-center gap-2 h-11 rounded-xl bg-white/15 hover:bg-white/20 disabled:opacity-60 text-white text-sm font-semibold border border-white/20 transition cursor-pointer"
-          >
-            {verPending ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" /> Authorizing...
-              </>
-            ) : reqPending ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" /> Sending...
-              </>
-            ) : resendSeconds > 0 ? (
-              `Resend code in ${resendSeconds}s`
-            ) : (
-              "Resend code"
-            )}
-          </button>
-        </form>
-      </div>
-    );
-  }
-
-  return (
-    <form
-      action={reqAction}
-      className="mt-5 space-y-4"
-      onSubmit={(e) => {
-        const problem = validateDetails();
-        if (problem) {
-          e.preventDefault();
-          setClientError(problem);
-        } else {
-          setClientError(null);
-        }
-      }}
-    >
-      <p className="rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-[12px] text-white/70">
-        Public registration creates a <span className="font-bold text-white">Seller account</span> only.
-        Admin accounts are provisioned separately by administrators.
-      </p>
-
-      <div>
-        <label className={labelCls}>Full name (max 50 characters, letters only)</label>
-        <div className="relative">
-          <User className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
-          <input
-            name="fullName"
-            required
-            autoComplete="name"
-            maxLength={50}
-            value={draft.fullName}
-            onChange={set("fullName")}
-            className={inputCls}
-            placeholder="Daniella Sophia Amora"
-          />
-        </div>
-      </div>
-
-      <div>
-        <label className={labelCls}>Company name</label>
-        <div className="relative">
-          <Building2 className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
-          <input
-            name="companyName"
-            required
-            maxLength={200}
-            value={draft.companyName}
-            onChange={set("companyName")}
-            className={inputCls}
-            placeholder="Amora Online Shop"
-          />
-        </div>
-      </div>
-
-      <div>
-        <label className={labelCls}>Address</label>
-        <div className="relative">
-          <MapPin className="w-4 h-4 absolute left-3.5 top-3.5 text-white/40" />
-          <textarea
-            name="address"
-            required
-            rows={2}
-            maxLength={300}
-            value={draft.address}
-            onChange={set("address")}
-            className="w-full min-h-11 bg-white/10 border border-white/15 rounded-xl pl-10 pr-3.5 py-2.5 text-sm font-medium text-white placeholder:text-white/35 focus:outline-none focus:border-pink-300/60 focus:ring-2 focus:ring-pink-500/30 transition"
-            placeholder="House / Street, Barangay, City, Province"
-          />
-        </div>
-      </div>
-
-      <div>
-        <label className={labelCls}>Contact number (11 digits, e.g. 09XXXXXXXXX)</label>
-        <div className="relative">
-          <Phone className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
-          <input
-            name="contactNumber"
-            required
-            inputMode="numeric"
-            maxLength={11}
-            value={draft.contactNumber}
-            onChange={set("contactNumber")}
-            className="w-full h-11 bg-white/10 border border-white/15 rounded-xl pl-10 pr-3.5 text-sm font-mono tracking-wider text-white placeholder:text-white/35 focus:outline-none focus:border-pink-300/60 focus:ring-2 focus:ring-pink-500/30 transition"
-            placeholder="09XXXXXXXXX"
-          />
-        </div>
-      </div>
-
-      <div>
-        <label className={labelCls}>Email</label>
-        <div className="relative">
-          <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
-          <input
-            name="email"
-            type="email"
-            required
-            autoComplete="email"
-            value={draft.email}
-            onChange={set("email")}
-            className={inputCls}
-            placeholder="you@company.com"
-          />
-        </div>
-      </div>
-
-      <div>
-        <label className={labelCls}>Password</label>
-        <div className="relative">
-          <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
-          <input
-            name="password"
-            type={showPw ? "text" : "password"}
-            required
-            autoComplete="new-password"
-            value={draft.password}
-            onChange={set("password")}
-            className={`${inputCls} pr-10`}
-            placeholder="••••••••"
-          />
-          <button
-            type="button"
-            onClick={onTogglePw}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-white/40 hover:text-white transition cursor-pointer"
-            aria-label={showPw ? "Hide password" : "Show password"}
-          >
-            {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-          </button>
-        </div>
-        <PasswordChecklist password={draft.password} />
-      </div>
-
-      <div>
-        <label className={labelCls}>Confirm password</label>
-        <div className="relative">
-          <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
-          <input
-            name="confirmPassword"
-            type={showPw ? "text" : "password"}
-            required
-            autoComplete="new-password"
-            value={draft.confirmPassword}
-            onChange={set("confirmPassword")}
-            className={inputCls}
-            placeholder="••••••••"
-          />
-        </div>
-      </div>
-
-      {(clientError || reqState.error) && (
-        <div className="text-[13px] text-rose-100 bg-rose-500/15 border border-rose-300/25 rounded-xl p-3 flex items-start gap-2">
-          <ShieldAlert className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
-          <span>{clientError ?? reqState.error}</span>
-        </div>
-      )}
-      {reqState.message && (
-        <div className="text-[13px] text-emerald-100 bg-emerald-500/15 border border-emerald-300/25 rounded-xl p-3 flex items-start gap-2">
-          <ShieldCheck className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
-          <span>{reqState.message}</span>
-        </div>
-      )}
-
-      <div className="pt-1">
-        <SubmitButton label="Send verification code" pending={reqPending} />
-      </div>
-    </form>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // Forgot password (email → OTP → new strong password)
 // ---------------------------------------------------------------------------
 
@@ -905,51 +536,18 @@ export default function LoginForm({ compact = false }: { compact?: boolean }) {
           </div>
 
           <h2 className="text-[20px] font-semibold text-white tracking-tight leading-tight">
-            {mode === "signup" ? "Create seller account" : mode === "forgot" ? "Reset password" : "Welcome back"}
+            {mode === "forgot" ? "Reset password" : "Welcome back"}
           </h2>
           <p className="mt-1 text-[13px] font-normal text-white/60">
-            {mode === "signup"
-              ? "Register as a seller — email verification required."
-              : mode === "forgot"
+            {mode === "forgot"
                 ? "Verify your email, then choose a new password."
                 : "Sign in to continue to your hub."}
           </p>
         </div>
 
-        {/* Mode Switcher — Sign In / Register only (seller-only registration) */}
-        {mode !== "forgot" && (
-          <div className="mt-5 flex gap-1 p-1 bg-white/10 rounded-full border border-white/10">
-            {([
-              { id: "signin", label: "Sign In" },
-              { id: "signup", label: "Register" },
-            ] as const).map((m) => (
-              <button
-                suppressHydrationWarning
-                key={m.id}
-                type="button"
-                onClick={() => setMode(m.id)}
-                className={`flex-1 h-9 text-[13px] font-semibold rounded-full transition-all duration-200 cursor-pointer ${
-                  mode === m.id
-                    ? "bg-white text-slate-900 shadow-sm"
-                    : "text-white/60 hover:text-white"
-                }`}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
-        )}
-
         {/* Key remount clears stale errors when switching modes */}
         {mode === "forgot" ? (
           <ForgotPasswordForm key="forgot" styling={styling} onBack={() => setMode("signin")} />
-        ) : mode === "signup" ? (
-          <SellerSignupForm
-            key="signup"
-            styling={styling}
-            showPw={showPw}
-            onTogglePw={() => setShowPw((v) => !v)}
-          />
         ) : (
           <SignInForm
             key="signin"

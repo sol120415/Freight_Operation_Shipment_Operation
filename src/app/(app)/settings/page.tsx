@@ -1,4 +1,5 @@
-import { Settings } from "lucide-react";
+import Link from "next/link";
+import { Settings, Tags, MapPinned, Truck } from "lucide-react";
 import { requirePermission } from "@/lib/auth";
 import PageHeader from "@/components/ui/PageHeader";
 
@@ -25,13 +26,22 @@ export default async function SettingsPage() {
           <Setting label="Application" value="Airship Express — Freight Operations & Shipment Execution v3.1" />
           <Setting label="Database" value="Supabase PostgreSQL (Row Level Security enforced)" />
           <Setting label="Authentication" value="Supabase Auth (email + password, bcrypt-hashed)" />
-          <Setting label="Roles" value="SUPERADMIN · ADMIN · SELLER · CUSTOMER · CITIZEN" />
+          <Setting label="Roles" value="SuperAdmin · Admin · task-specific operations staff · Customer · Citizen" />
           <Setting label="Tracking scheme" value="Database-generated tracking (TRK-YY-NNNNNN)" />
           <Setting label="Notifications" value="In-app notifications generated on every parcel event" />
           <Setting label="Audit logging" value="Enabled (sellers, shipments, profiles, hubs)" />
           <Setting label="Realtime" value="Supabase Realtime (shipments, tracking logs, notifications)" />
         </dl>
       </div>
+      <Link href="/settings/pricing" className="flex items-center gap-3 rounded-2xl border border-pink-200 bg-pink-50 p-4 text-xs font-bold text-pink-800 hover:bg-pink-100 dark:border-pink-900 dark:bg-pink-950/30 dark:text-pink-200">
+        <Tags className="h-4 w-4" /> Configure shipping rates and pricing rules
+      </Link>
+      <Link href="/settings/coverage" className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200">
+        <MapPinned className="h-4 w-4 text-pink-600" /> Configure destination coverage and routing
+      </Link>
+      <Link href="/settings/couriers" className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200">
+        <Truck className="h-4 w-4 text-pink-600" /> Manage third-party courier partners
+      </Link>
     </div>
   );
 }

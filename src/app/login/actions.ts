@@ -11,7 +11,6 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import {
   signInSchema,
-  signUpSchema,
   passwordResetRequestSchema,
   passwordResetConfirmSchema,
   otpCodeRule,
@@ -19,7 +18,14 @@ import {
 import type { AppRole } from "@/types";
 
 import { parseAppRole } from "@/lib/roles";
-import { isAdminRole, isOpsStaffRole, isCourierRole } from "@/lib/rbac";
+import {
+  isAdminRole,
+  isOpsStaffRole,
+  isCourierRole,
+  isBookingPersonnelRole,
+  isFleetPersonnelRole,
+  isCustomerServicePersonnelRole,
+} from "@/lib/rbac";
 import { issueOtp, verifyOtp } from "@/lib/otp";
 import {
   clearRememberedLogin,
@@ -158,9 +164,7 @@ export async function requestLoginOtp(
 }
 
 /**
- * Stable form entry point for the first password sign-in step. Registration uses the
- * dedicated OTP actions below (requestSellerOtp → verifySellerOtpAndRegister)
- * so no account exists until the email OTP is verified.
+ * Stable form entry point for the first password sign-in step.
  */
 export async function authenticate(
   prev: AuthState,
@@ -205,14 +209,23 @@ async function completePasswordLogin(
     targetRole = parseAppRole(authData.user.user_metadata.role) ?? "Customer";
   }
 
+  if (targetRole === "Seller") {
+    await supabase.auth.signOut();
+    throw new LoginFlowError("Seller portal access has been discontinued. Please visit a branch for shipment processing.");
+  }
+
   const destination = isAdminRole(targetRole)
     ? "/admin/dashboard"
+    : isBookingPersonnelRole(targetRole)
+      ? "/booking"
+      : isFleetPersonnelRole(targetRole)
+        ? "/fleet"
+        : isCustomerServicePersonnelRole(targetRole)
+          ? "/customer-service"
     : isOpsStaffRole(targetRole)
       ? "/operations/dashboard"
       : isCourierRole(targetRole)
-      ? "/parcels"
-      : targetRole === "Seller"
-        ? "/seller/dashboard"
+        ? "/parcels"
         : "/dashboard";
   revalidatePath("/", "layout");
   redirect(destination);
@@ -278,193 +291,6 @@ export async function signOut() {
 /** Clear the trusted-device cookie when the client-side inactivity timer fires. */
 export async function clearRememberedDevice(): Promise<void> {
   await clearRememberedLogin();
-}
-
-// ---------------------------------------------------------------------------
-// Seller-only registration with email OTP verification.
-// The account (auth user + sellers row + profile link) is created ONLY after
-// the OTP is verified. Passwords are hashed by Supabase Auth (bcrypt) —
-// never stored as plain text anywhere.
-// ---------------------------------------------------------------------------
-
-/**
- * Step 1: validate the full seller form, reject duplicate emails, then issue
- * a 6-digit OTP to the address (10-minute expiry, 5 attempts, resend after
- * 60s — see lib/otp.ts).
- */
-export async function requestSellerOtp(
-  _prev: AuthState,
-  formData: FormData,
-): Promise<AuthState> {
-  const input = {
-    email: String(formData.get("email") ?? ""),
-    password: String(formData.get("password") ?? ""),
-    confirmPassword: String(formData.get("confirmPassword") ?? ""),
-    fullName: String(formData.get("fullName") ?? ""),
-    address: String(formData.get("address") ?? ""),
-    companyName: String(formData.get("companyName") ?? ""),
-    contactNumber: String(formData.get("contactNumber") ?? ""),
-  };
-  try {
-    signUpSchema.parse(input);
-  } catch (e) {
-    if (e instanceof z.ZodError) {
-      return { error: e.issues[0]?.message ?? "Validation failed" };
-    }
-  }
-
-  const email = input.email.trim().toLowerCase();
-  let admin;
-  try {
-    admin = createAdminClient();
-  } catch {
-    return { error: "Registration service is not configured. Please try again later." };
-  }
-
-  const { data: existing } = await admin
-    .from("profiles")
-    .select("id")
-    .eq("email", email)
-    .maybeSingle();
-  if (existing) {
-    return { error: "This email is already registered. Please sign in instead." };
-  }
-
-  const issued = await issueOtp(email, "seller_registration", {
-    name: input.fullName.trim(),
-  });
-  if (!issued.ok) return { error: issued.error };
-  return {
-    message:
-      "Verification code sent — check your email. It expires in 10 minutes. Enter it below to complete registration.",
-  };
-}
-
-/**
- * Step 2: verify the OTP, then create the auth account + seller business
- * record + profile link atomically (best effort), and sign the seller in.
- */
-export async function verifySellerOtpAndRegister(
-  _prev: AuthState,
-  formData: FormData,
-): Promise<AuthState> {
-  const input = {
-    email: String(formData.get("email") ?? ""),
-    password: String(formData.get("password") ?? ""),
-    confirmPassword: String(formData.get("confirmPassword") ?? ""),
-    fullName: String(formData.get("fullName") ?? ""),
-    address: String(formData.get("address") ?? ""),
-    companyName: String(formData.get("companyName") ?? ""),
-    contactNumber: String(formData.get("contactNumber") ?? ""),
-  };
-  const token = String(formData.get("token") ?? "").trim();
-  try {
-    signUpSchema.parse(input);
-    otpCodeRule.parse(token);
-  } catch (e) {
-    if (e instanceof z.ZodError) {
-      return { error: e.issues[0]?.message ?? "Validation failed" };
-    }
-  }
-
-  const email = input.email.trim().toLowerCase();
-  const checked = await verifyOtp(email, "seller_registration", token);
-  if (!checked.ok) return { error: checked.error };
-
-  let admin;
-  try {
-    admin = createAdminClient();
-  } catch {
-    return { error: "Registration service is not configured. Please try again later." };
-  }
-
-  const { data: taken } = await admin
-    .from("profiles")
-    .select("id")
-    .eq("email", email)
-    .maybeSingle();
-  if (taken) {
-    return { error: "This email is already registered. Please sign in instead." };
-  }
-
-  // Auth account — Supabase Auth hashes the password (bcrypt); the plain
-  // password is never written to our tables. Role is forced to Seller.
-  const { data: authUser, error: authError } = await admin.auth.admin.createUser({
-    email,
-    password: input.password,
-    email_confirm: true,
-    user_metadata: { full_name: input.fullName.trim(), role: "Seller" },
-  });
-  if (authError || !authUser?.user) {
-    if (authError && /already|exists|registered/i.test(authError.message)) {
-      return { error: "This email is already registered. Please sign in instead." };
-    }
-    return { error: friendlyAuthError(authError?.message ?? "Registration failed") };
-  }
-
-  // This is a trusted server-side provisioning step. The new user is not
-  // signed in yet, so the cookie-backed client would be anonymous and RLS
-  // would reject the insert into public.sellers ("permission denied").
-  // Use the service-role client that was already created for this action.
-  const { data: seller, error: sellerError } = await admin
-    .from("sellers")
-    .insert({
-      name: input.fullName.trim(),
-      business_name: input.companyName.trim(),
-      phone: input.contactNumber.trim(),
-      email,
-      address: input.address.trim(),
-      pickup_frequency: "On-demand",
-      created_by: authUser.user.id,
-    })
-    .select("id, reference")
-    .single();
-  if (sellerError || !seller) {
-    // Roll back the orphaned auth account so a retry starts clean.
-    await admin.auth.admin.deleteUser(authUser.user.id);
-    return { error: sellerError?.message ?? "Could not create the seller record." };
-  }
-
-  const { error: profileError } = await admin.from("profiles").upsert(
-    {
-      id: authUser.user.id,
-      email,
-      full_name: input.fullName.trim(),
-      role: "Seller",
-      is_active: true,
-      seller_id: seller.id,
-    },
-    { onConflict: "id" },
-  );
-  if (profileError) {
-    // Keep retries clean if the profile link cannot be completed.
-    await admin.from("sellers").delete().eq("id", seller.id);
-    await admin.auth.admin.deleteUser(authUser.user.id);
-    return { error: profileError.message };
-  }
-
-  // Sign the verified seller straight into their dashboard.
-  try {
-    const userClient = await createClient();
-    const { error: signInError } = await userClient.auth.signInWithPassword({
-      email,
-      password: input.password,
-    });
-    if (signInError) {
-      return {
-        message:
-          "Account created and email verified. Please sign in with your new credentials.",
-      };
-    }
-    revalidatePath("/", "layout");
-  } catch (e) {
-    console.error("post-registration sign-in failed:", e);
-    return {
-      message:
-        "Account created and email verified. Please sign in with your new credentials.",
-    };
-  }
-  redirect("/seller/dashboard");
 }
 
 // ---------------------------------------------------------------------------
