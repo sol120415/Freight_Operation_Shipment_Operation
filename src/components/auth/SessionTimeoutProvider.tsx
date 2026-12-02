@@ -13,7 +13,6 @@ import { useRouter } from "next/navigation";
 import { AlertTriangle, Clock3, LogIn } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import { createClient } from "@/lib/supabase/client";
-import { clearRememberedDevice } from "@/app/login/actions";
 
 const WARNING_BEFORE_SECONDS = 30;
 
@@ -27,7 +26,7 @@ const SessionTimeoutContext = createContext<SessionTimeoutContextValue | null>(
 
 function timeoutMs(): number {
   const minutes = Number(
-    process.env.NEXT_PUBLIC_SESSION_TIMEOUT_MINUTES ?? "5",
+    process.env.NEXT_PUBLIC_SESSION_TIMEOUT_MINUTES ?? "1440",
   );
   return (Number.isFinite(minutes) && minutes > 0 ? minutes : 5) * 60_000;
 }
@@ -93,10 +92,7 @@ export default function SessionTimeoutProvider({
       signOutPromise.current = (async () => {
         try {
           const supabase = createClient();
-          await Promise.allSettled([
-            supabase.auth.signOut(),
-            clearRememberedDevice(),
-          ]);
+          await supabase.auth.signOut();
         } catch {
           // Keep the expired-session dialog available if sign-out is offline.
         }

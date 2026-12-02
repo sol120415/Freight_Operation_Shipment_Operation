@@ -278,7 +278,7 @@ max_frequency = "5s"
 # Authentication → Sessions → Inactivity timeout.
 [auth.sessions]
 timebox = "24h"
-inactivity_timeout = "5m"
+inactivity_timeout = "24h"
 
 # This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
 # [auth.hook.before_user_created]

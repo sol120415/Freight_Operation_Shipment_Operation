@@ -1,4 +1,4 @@
-import { WifiOff, Radar, Package } from "lucide-react";
+import { WifiOff, Package } from "lucide-react";
 import Link from "next/link";
 
 export const metadata = { title: "Offline — Airship Express" };
@@ -18,20 +18,13 @@ export default function OfflinePage() {
           are still available — any status updates you queue will sync
           automatically once you&apos;re back online.
         </p>
-        <div className="mt-6 grid grid-cols-2 gap-3">
-          <Link
-            href="/track"
-            className="inline-flex items-center justify-center gap-2 bg-pink-600 hover:bg-pink-500 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg shadow-pink-600/30 transition-all"
-          >
-            <Radar className="w-4 h-4" />
-            Track (cached)
-          </Link>
+        <div className="mt-6">
           <Link
             href="/parcels"
-            className="inline-flex items-center justify-center gap-2 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 px-4 py-2.5 rounded-xl text-xs font-semibold transition-all"
+            className="inline-flex w-full items-center justify-center gap-2 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 px-4 py-2.5 rounded-xl text-xs font-semibold transition-all"
           >
             <Package className="w-4 h-4" />
-            My Parcels
+            Open parcel operations
           </Link>
         </div>
       </div>

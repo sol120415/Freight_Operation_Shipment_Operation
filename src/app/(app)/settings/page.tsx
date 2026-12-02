@@ -26,7 +26,7 @@ export default async function SettingsPage() {
           <Setting label="Application" value="Airship Express — Freight Operations & Shipment Execution v3.1" />
           <Setting label="Database" value="Supabase PostgreSQL (Row Level Security enforced)" />
           <Setting label="Authentication" value="Supabase Auth (email + password, bcrypt-hashed)" />
-          <Setting label="Roles" value="SuperAdmin · Admin · task-specific operations staff · Customer · Citizen" />
+          <Setting label="Roles" value="SuperAdmin · Admin · task-specific operations staff" />
           <Setting label="Tracking scheme" value="Database-generated tracking (TRK-YY-NNNNNN)" />
           <Setting label="Notifications" value="In-app notifications generated on every parcel event" />
           <Setting label="Audit logging" value="Enabled (sellers, shipments, profiles, hubs)" />

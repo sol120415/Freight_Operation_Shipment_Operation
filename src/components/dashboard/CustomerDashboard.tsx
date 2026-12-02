@@ -1,7 +1,6 @@
 import Link from "next/link";
 import {
   Package,
-  Radar,
   MapPin,
   CalendarClock,
   CheckCircle2,
@@ -29,15 +28,8 @@ export default function CustomerDashboard({ parcels }: { parcels: Shipment[] }) 
       <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-pink-950 p-5 sm:p-8 rounded-2xl text-white shadow-xl">
         <h2 className="fluid-display font-black tracking-tight">My Parcels</h2>
         <p className="text-slate-300 text-xs mt-1">
-          Track deliveries assigned to your account in real time.
+          View parcels assigned to your account.
         </p>
-        <Link
-          href="/track"
-          className="mt-5 inline-flex items-center gap-2 bg-pink-600 hover:bg-pink-500 text-white px-6 py-3 rounded-xl text-sm font-bold shadow-lg shadow-pink-600/30 transition-all active:scale-95"
-        >
-          <Radar className="w-4 h-4" />
-          Track Parcel
-        </Link>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -56,12 +48,7 @@ export default function CustomerDashboard({ parcels }: { parcels: Shipment[] }) 
           <EmptyState
             icon={Package}
             title="No parcels yet"
-            description="When a seller ships a parcel to you, it will appear here automatically."
-            action={
-              <Link href="/track" className="text-xs font-bold text-pink-600 dark:text-pink-400 hover:underline">
-                Track by number instead
-              </Link>
-            }
+            description="Assigned parcels will appear here automatically."
           />
         ) : (
           <>
@@ -81,10 +68,9 @@ export default function CustomerDashboard({ parcels }: { parcels: Shipment[] }) 
                   <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
                     <td className="px-5 py-3">
                       <Link
-                        href={`/track?q=${encodeURIComponent(p.tracking_number ?? "")}`}
+                        href={`/parcels/${p.id}`}
                         className="font-mono font-bold text-pink-600 dark:text-pink-400 hover:underline inline-flex items-center gap-1.5"
                       >
-                        <Radar className="w-3 h-3" />
                         {p.tracking_number ?? p.reference}
                       </Link>
                     </td>
@@ -114,7 +100,7 @@ export default function CustomerDashboard({ parcels }: { parcels: Shipment[] }) 
               {parcels.map((p) => (
                 <li key={p.id}>
                   <Link
-                    href={`/track?q=${encodeURIComponent(p.tracking_number ?? "")}`}
+                    href={`/parcels/${p.id}`}
                     className="block px-5 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
                   >
                     <div className="flex items-center justify-between gap-2">

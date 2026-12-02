@@ -59,7 +59,7 @@ export default async function AdminDashboardPage() {
             Hub Operations &amp; Shipment Execution
           </h1>
           <p className="text-slate-300 text-xs mt-1">
-            Full administrative control: Multi-courier intake, manifest consolidation, rider handovers, partner network &amp; audit oversight.
+            Full administrative control: walk-in intake, Manila dispatch, external routing &amp; audit oversight.
           </p>
         </div>
 

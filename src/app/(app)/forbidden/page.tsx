@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ShieldX, LayoutDashboard, ArrowLeft } from "lucide-react";
+import { ShieldX, LayoutDashboard } from "lucide-react";
 
 export const metadata = { title: "Access Denied — Airship Express" };
 
@@ -27,13 +27,6 @@ export default function ForbiddenPage() {
           >
             <LayoutDashboard className="w-4 h-4" />
             Go to Dashboard
-          </Link>
-          <Link
-            href="/track"
-            className="inline-flex items-center gap-2 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 px-4 py-2.5 rounded-xl text-xs font-semibold transition-all"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Track a Parcel
           </Link>
         </div>
       </div>

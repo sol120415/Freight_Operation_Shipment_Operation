@@ -58,7 +58,7 @@ export async function requireProfile(): Promise<Profile> {
     // out via current_role() → NULL). The role always comes from the DB row;
     // user_metadata is never trusted for authorization.
     if (profile.is_active === false) redirect("/login");
-    if (profile.role === "Seller") redirect("/login");
+    if (["Seller", "Customer", "Citizen"].includes(profile.role)) redirect("/login");
     return profile;
   }
 

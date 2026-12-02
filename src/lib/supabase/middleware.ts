@@ -13,9 +13,6 @@ const PUBLIC_ROUTES = [
   "/manifest.webmanifest",
   "/sw.js",
   "/icons",
-  // Customer tracking links (/t/<token>) — read-only, token-validated
-  // server-side; grants no session and no access to protected routes.
-  "/t",
 ];
 
 function isPublicPath(pathname: string): boolean {
@@ -96,6 +93,16 @@ export async function updateSession(request: NextRequest) {
     } catch {
       // Ignore profile fetch failure — keep user as-is
     }
+  }
+
+  // The redesigned product is an internal walk-in operation. Customer and
+  // seller portals are intentionally disabled; clear an old session before
+  // it can redirect back into a customer-facing dashboard loop.
+  if (user && userRole && ["Seller", "Customer", "Citizen"].includes(userRole)) {
+    await supabase.auth.signOut();
+    user = null;
+    isActive = null;
+    userRole = null;
   }
 
   if (!user && !isPublic) {

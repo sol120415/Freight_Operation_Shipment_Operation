@@ -209,9 +209,9 @@ async function completePasswordLogin(
     targetRole = parseAppRole(authData.user.user_metadata.role) ?? "Customer";
   }
 
-  if (targetRole === "Seller") {
+  if (["Seller", "Customer", "Citizen"].includes(targetRole)) {
     await supabase.auth.signOut();
-    throw new LoginFlowError("Seller portal access has been discontinued. Please visit a branch for shipment processing.");
+    throw new LoginFlowError("Customer and seller self-service access has been discontinued. Please visit a branch for shipment processing.");
   }
 
   const destination = isAdminRole(targetRole)

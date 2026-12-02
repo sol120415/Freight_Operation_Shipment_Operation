@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   AlertTriangle,
   Plus,
-  Radar,
   MapPin,
 } from "lucide-react";
 import type { Shipment } from "@/types";
@@ -65,13 +64,6 @@ export default function SellerDashboard({
           >
             <Plus className="w-4 h-4" />
             <span>Register Parcel</span>
-          </Link>
-          <Link
-            href="/track"
-            className="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center space-x-2 transition-all"
-          >
-            <Radar className="w-4 h-4" />
-            <span>Track</span>
           </Link>
         </div>
       </div>

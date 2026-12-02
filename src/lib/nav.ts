@@ -9,7 +9,6 @@ import {
   Users,
   Package,
   Warehouse,
-  Radar,
   ScrollText,
   Settings,
   UserCircle,
@@ -33,8 +32,8 @@ export interface NavItem {
 
 /**
  * Role-specific navigation.
- * Admin sees the full administration suite; Operations staff use their own
- * workspace. Sellers and Customers only see their own scoped entries.
+ * Admin sees the internal walk-in operations suite; operations staff use
+ * their own workspace. Customer and seller self-service entries are removed.
  * Visibility is cosmetic — every route re-checks
  * permissions server-side (requirePermission / RLS).
  */
@@ -42,23 +41,8 @@ export const NAV_ITEMS: NavItem[] = [
   // ---- Role-specific Dashboards ----
   { href: "/admin/dashboard", label: "Admin Dashboard", icon: LayoutDashboard, roles: ["SuperAdmin", "Admin"] },
   { href: "/operations/dashboard", label: "Operations Dashboard", icon: LayoutDashboard, roles: OPS_STAFF_ROLES },
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["Customer", "Citizen"] },
   { href: "/parcels", label: "Parcels", icon: Package, roles: [...STAFF_ROLES, ...COURIER_ROLES] },
   { href: "/operations/orders", label: "Pending Orders", icon: ClipboardList, roles: OPS_STAFF_ROLES },
-  {
-    href: "/parcels",
-    label: "My Parcels",
-    icon: Package,
-    roles: ["Customer", "Citizen"],
-  },
-  {
-    href: "/parcels/new",
-    label: "Create Parcel",
-    icon: PackagePlus,
-    roles: ["SuperAdmin", "Admin", "OperationsSupervisor"],
-    variant: "cta",
-  },
-  { href: "/track", label: "Track Parcel", icon: Radar, roles: [] },
   // ---- Admin only ----
   { href: "/customers", label: "Customers", icon: Users, roles: ["SuperAdmin", "Admin", "OperationsSupervisor", "ExceptionOfficer", "CarrierRelations"] },
   { href: "/hubs", label: "Hubs / Facilities", icon: Warehouse, roles: ["SuperAdmin", "Admin", "OperationsSupervisor"] },
@@ -129,7 +113,7 @@ export interface NavGroup {
 /**
  * Admin sidebar groups. Order matters — rendered in this sequence.
  * - Operations Hub: sequential shipment execution pipeline (intake → handover)
- * - Partner Network: master data / directory (sellers, customers, facilities)
+ * - Partner Network: master data / directory (customers, branches & facilities)
  *
  * Groups are role-filtered the same as individual items; non-Admin roles
  * automatically hide both groups (no matching hrefs visible).

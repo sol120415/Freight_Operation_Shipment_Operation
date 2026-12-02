@@ -100,7 +100,7 @@ export async function rememberLoginForDay(email: string): Promise<void> {
   );
 }
 
-/** Remove the trusted-device marker on logout, timeout, or password reset. */
+/** Remove the trusted-device marker on an explicit logout or password reset. */
 export async function clearRememberedLogin(): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.delete(REMEMBER_ME_COOKIE);
