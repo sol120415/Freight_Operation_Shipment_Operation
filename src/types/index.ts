@@ -34,11 +34,10 @@ export type AppNotification =
   Database["public"]["Tables"]["notifications"]["Row"];
 export type EmailVerificationCode =
   Database["public"]["Tables"]["email_verification_codes"]["Row"];
-export type ParcelTrackingLink =
-  Database["public"]["Tables"]["parcel_tracking_links"]["Row"];
 export type CourierPartner = Database["public"]["Tables"]["courier_partners"]["Row"];
 export type FleetAssignment = Database["public"]["Tables"]["fleet_assignments"]["Row"];
 export type WalkInTransaction = Database["public"]["Tables"]["walk_in_transactions"]["Row"];
+export type WalkInEvidence = Database["public"]["Tables"]["walk_in_evidence"]["Row"];
 export type ShipmentPayment = Database["public"]["Tables"]["shipment_payments"]["Row"];
 export type ShipmentDispatch = Database["public"]["Tables"]["shipment_dispatches"]["Row"];
 export type ShipmentExternalTrackingEvent = Database["public"]["Tables"]["shipment_external_tracking_events"]["Row"];

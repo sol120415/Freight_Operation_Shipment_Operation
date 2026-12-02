@@ -45,6 +45,13 @@ export const walkInBookingSchema = z.object({
   branchName: z.string().trim().min(2, "Branch is required").max(160),
   scanReference: z.string().trim().max(240).optional().default(""),
   scanMethod: z.enum(["camera", "physical", "manual"]),
+  evidenceImageDataUrl: z
+    .string()
+    .regex(/^data:image\/(?:jpeg|jpg|png);base64,[A-Za-z0-9+/]+=*$/, "Invalid evidence image")
+    .max(2_000_000, "Evidence image is too large")
+    .nullable()
+    .optional()
+    .default(null),
   existingShipmentId: z.string().uuid().nullable().optional(),
   shipperName: z.string().trim().min(2, "Sender or seller name is required").max(200),
   originAddress: z.string().trim().min(4, "Sender address is required").max(300),
@@ -350,29 +357,6 @@ export const parcelEditSchema = z.object({
   recipientPhone: z.string().trim().max(40).optional().default(""),
   description: z.string().trim().max(500).optional().default(""),
   weightKg: positiveNumber("Weight must be >= 0").default(0),
-});
-
-/** ----- Customer tracking links (seller-generated, revocable) ----- */
-
-/** Generate a private tracking link for one of the seller's own parcels. */
-export const trackingLinkCreateSchema = z.object({
-  parcelId: z.string().uuid(),
-  label: z.string().trim().max(120).optional().default(""),
-  expiresInDays: z.number().int().min(1).max(365).nullable().optional().default(null),
-});
-export type TrackingLinkCreateInput = z.infer<typeof trackingLinkCreateSchema>;
-
-/** Revoke one of the seller's own parcel links. */
-export const trackingLinkRevokeSchema = z.object({
-  linkId: z.string().uuid(),
-});
-
-/** Regenerate: revoke the previous link, then issue a fresh token. */
-export const trackingLinkRegenerateSchema = z.object({
-  parcelId: z.string().uuid(),
-  linkId: z.string().uuid(),
-  label: z.string().trim().max(120).optional().default(""),
-  expiresInDays: z.number().int().min(1).max(365).nullable().optional().default(null),
 });
 
 /** ----- Seller account lifecycle (admin) ----- */

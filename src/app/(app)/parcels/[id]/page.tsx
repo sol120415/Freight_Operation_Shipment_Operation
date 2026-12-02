@@ -12,7 +12,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
-import { can, canUpdateParcelStatus } from "@/lib/rbac";
+import { can, canUpdateParcelStatus, isStaffRole } from "@/lib/rbac";
 import { getParcelById, getTrackingTimeline } from "@/lib/repos/parcels";
 import { listHubs } from "@/lib/repos/hubs";
 import TrackingTimeline from "@/components/parcels/TrackingTimeline";
@@ -22,9 +22,11 @@ import ParcelMapLazy from "@/components/map/ParcelMapLazy";
 import ShareLocationButton from "@/components/map/ShareLocationButton";
 import { formatDate, formatDateTime, formatCurrency } from "@/lib/utils";
 import { isDemoMode } from "@/lib/demoMode";
+import { listWalkInEvidence } from "@/lib/walkInEvidence";
+import { serverLog } from "@/lib/server/log";
 import ParcelOpsPanel from "./ParcelOpsPanel";
-import TrackingLinkCard from "./TrackingLinkCard";
 import ParcelQrLabel from "@/components/parcels/ParcelQrLabel";
+import WalkInEvidenceGallery from "@/components/parcels/WalkInEvidenceGallery";
 
 export const dynamic = "force-dynamic";
 
@@ -41,10 +43,19 @@ export default async function ParcelDetailPage({
   const parcel = await getParcelById(id);
   if (!parcel) notFound();
 
-  const [events, hubs] = await Promise.all([
+  const [events, hubs, evidence] = await Promise.all([
     getTrackingTimeline(parcel.id),
     canUpdateParcelStatus(profile.role) && !demoMode
       ? listHubs()
+      : Promise.resolve([]),
+    isStaffRole(profile.role)
+      ? listWalkInEvidence(parcel.id).catch((error: unknown) => {
+          serverLog.warn("parcels.loadWalkInEvidence", {
+            parcelId: parcel.id,
+            err: error instanceof Error ? error.message : "Unknown evidence lookup error",
+          });
+          return [];
+        })
       : Promise.resolve([]),
   ]);
 
@@ -169,10 +180,8 @@ export default async function ParcelDetailPage({
             />
           )}
 
-          {/* RLS guarantees a Seller only ever sees their own parcels. */}
-          {profile.role === "Seller" && !demoMode && (
-            <TrackingLinkCard parcelId={parcel.id} />
-          )}
+          {isStaffRole(profile.role) && <WalkInEvidenceGallery evidence={evidence} />}
+
         </div>
 
         {/* Timeline + map */}

@@ -56,6 +56,8 @@ export interface WalkInBookingResult {
   dispatch_target?: "FLEET" | "EXTERNAL_SUBSYSTEM" | null;
   total_shipping_fee: number;
   quote?: ShippingQuote;
+  evidence_stored?: boolean;
+  evidence_error?: string | null;
 }
 
 export function parseScanValue(value: string): ScanPayload & { rawValue: string } {

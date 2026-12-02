@@ -17,7 +17,7 @@ export default function WalkInScanner({
   onDetected,
   lastReference,
 }: {
-  onDetected: (value: string) => void;
+  onDetected: (value: string, evidenceImageDataUrl: string | null) => void;
   lastReference: string | null;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -69,8 +69,9 @@ export default function WalkInScanner({
         const results = await detector.detect(videoRef.current);
         const value = results.find((result) => result.rawValue?.trim())?.rawValue?.trim();
         if (value && !isDuplicateScan(lastReference, value)) {
-          onDetected(value);
-          setMessage(`Scanned: ${value}`);
+          const evidenceImageDataUrl = captureFrame(videoRef.current);
+          onDetected(value, evidenceImageDataUrl);
+          setMessage(evidenceImageDataUrl ? `Scanned and evidence captured: ${value}` : `Scanned: ${value}`);
           stopCamera();
           return;
         }
@@ -101,4 +102,17 @@ export default function WalkInScanner({
       {message && <p className="text-[11px] text-slate-500 dark:text-slate-400" aria-live="polite">{message}</p>}
     </div>
   );
+}
+
+function captureFrame(video: HTMLVideoElement | null): string | null {
+  if (!video || video.videoWidth <= 0 || video.videoHeight <= 0) return null;
+  const maxWidth = 1280;
+  const scale = Math.min(1, maxWidth / video.videoWidth);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+  canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  context.drawImage(video, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.78);
 }

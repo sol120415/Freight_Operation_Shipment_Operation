@@ -130,6 +130,40 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["walk_in_transactions"]["Insert"]>;
         Relationships: [];
       };
+      walk_in_evidence: {
+        Row: {
+          id: string;
+          shipment_id: string;
+          transaction_id: string | null;
+          evidence_type: "camera_scan" | "scan_payload";
+          capture_method: "camera" | "physical" | "manual";
+          scan_reference: string | null;
+          storage_path: string | null;
+          mime_type: string | null;
+          file_size: number | null;
+          sha256: string | null;
+          metadata: Record<string, unknown>;
+          captured_by: string | null;
+          captured_at: string;
+        };
+        Insert: {
+          id?: string;
+          shipment_id: string;
+          transaction_id?: string | null;
+          evidence_type: "camera_scan" | "scan_payload";
+          capture_method: "camera" | "physical" | "manual";
+          scan_reference?: string | null;
+          storage_path?: string | null;
+          mime_type?: string | null;
+          file_size?: number | null;
+          sha256?: string | null;
+          metadata?: Record<string, unknown>;
+          captured_by?: string | null;
+          captured_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["walk_in_evidence"]["Insert"]>;
+        Relationships: [];
+      };
       parcel_scan_references: {
         Row: { id: string; normalized_reference: string; raw_value: string; scan_payload: Record<string, unknown>; scan_method: "camera" | "physical" | "manual"; shipment_id: string | null; scanned_by: string; scanned_at: string };
         Insert: { id?: string; normalized_reference: string; raw_value: string; scan_payload?: Record<string, unknown>; scan_method: "camera" | "physical" | "manual"; shipment_id?: string | null; scanned_by: string; scanned_at?: string };

@@ -8,6 +8,7 @@ import { runAction, ok, okVoid, fail, type ActionResult } from "@/lib/actions/re
 import { cancelBookingSchema, walkInBookingSchema } from "@/lib/validation/schemas";
 import { serverLog } from "@/lib/server/log";
 import type { ShippingQuote, WalkInBookingResult } from "@/lib/walkInBooking";
+import { saveWalkInEvidence } from "@/lib/walkInEvidence";
 
 const scanLookupSchema = z.object({ scanReference: z.string().trim().min(1).max(240) });
 const quoteSchema = z.object({
@@ -92,12 +93,35 @@ export async function createWalkInBooking(input: unknown): Promise<ActionResult<
     if (error || result.ok !== true || !result.shipment_id || !result.transaction_reference) {
       return fail(result.error ?? error?.message ?? "Walk-in transaction could not be saved");
     }
-    serverLog.info("booking.createWalkInBooking", { transaction: result.transaction_reference, actor: profile.id });
+    let evidenceStored = false;
+    let evidenceError: string | null = null;
+    if (form.scanReference || form.evidenceImageDataUrl) {
+      try {
+        await saveWalkInEvidence({
+          shipmentId: result.shipment_id,
+          transactionId: result.transaction_id,
+          scanReference: form.scanReference || null,
+          captureMethod: form.scanMethod,
+          capturedBy: profile.id,
+          imageDataUrl: form.evidenceImageDataUrl,
+        });
+        evidenceStored = true;
+      } catch (e) {
+        evidenceError = "The transaction was saved, but the scan proof could not be stored.";
+        serverLog.warn("booking.storeWalkInEvidence", {
+          transaction: result.transaction_reference,
+          actor: profile.id,
+          err: e instanceof Error ? e.message : "Unknown evidence error",
+        });
+      }
+    }
+
+    serverLog.info("booking.createWalkInBooking", { transaction: result.transaction_reference, actor: profile.id, evidenceStored });
     revalidatePath("/booking");
     revalidatePath("/fleet");
     revalidatePath("/customer-service");
     revalidatePath("/admin/dashboard");
-    return ok(result);
+    return ok({ ...result, evidence_stored: evidenceStored, evidence_error: evidenceError });
   });
 }
 
